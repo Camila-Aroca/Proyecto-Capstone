@@ -124,7 +124,7 @@ docker compose --profile pipeline run --rm pipeline python -m src.cloud.pipeline
 
 ## Usuarios y validaciones
 
-Entre los usuarios potenciales están las unidades de planificación sanitaria, los Servicios de Salud Metropolitanos, hospitales públicos y equipos de análisis territorial. **No hay cliente piloto institucional confirmado ni adopción institucional.** Belén Guzmán participa como experta de dominio y contacto inicial, no como cliente institucional. La consulta clínica y su registro están pendientes (C-19). No se declaran aprobaciones ni validaciones que no estén documentadas.
+Entre los usuarios potenciales están las unidades de planificación sanitaria, los Servicios de Salud Metropolitanos, hospitales públicos y equipos de análisis territorial. **No hay cliente piloto institucional confirmado ni adopción institucional.** Belén Guzmán participa como experta de dominio y contacto inicial, y Felipe Echeverría, psiquiatra, también aporta conocimiento de dominio; ninguna de estas participaciones corresponde a un cliente institucional. La consulta clínica y su registro están pendientes (C-19). No se declaran aprobaciones ni validaciones que no estén documentadas.
 
 ## Metodología y seguimiento
 
