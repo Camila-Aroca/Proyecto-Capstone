@@ -1,16 +1,118 @@
 # Verificación de costos AWS — SAAD
 
 **Región:** us-east-1  
-**Fuente:** AWS Pricing API (precios de lista)  
-**Actualización:** 15-11-2026, costeo del despliegue as-built (pilas CDK `Saad` y `SaadCi`)  
-**Verificación original:** 12-10-2026, estimación to-be (ATB-SAAD-2026, sección 4)
+**Fuentes:** AWS Cost Explorer (facturación real) y AWS Pricing API (precios de lista)  
+**Actualización:** 30-11-2026, costo real medido del despliegue as-built y proyección mensual  
+**Antecedentes:** 15-11-2026, estimación de lista del as-built; 12-10-2026, estimación to-be (ATB-SAAD-2026, sección 4)
 
-> El total vigente es el del despliegue as-built: **≈ US$59,27 al mes**. La estimación to-be original
-> (US$56,71) se conserva más abajo como antecedente, junto con la evidencia del AWS Pricing Calculator.
+> **Costo mensual vigente: ≈ US$48,73 + IVA (19 %) = US$57,99 al mes**, unos **US$696 al año**. Se calculó
+> con el uso real facturado entre el 12-11 y el 30-11-2026 y los precios de lista verificados el 30-11.
+> El 99,9 % del costo es fijo (la API, el balanceador y las IP públicas, encendidos las 24 horas). El costo
+> que depende del tráfico es prácticamente cero y lo cubre la capa gratuita.
 
 ---
 
-## Costos del despliegue actual (as-built)
+## Costo real medido (Cost Explorer, 12-11 al 30-11-2026)
+
+Las pilas `Saad` y `SaadCi` se crearon el 12-11-2026. En septiembre y octubre la cuenta costó US$0,14 al
+mes, por recursos ajenos al SAAD: un snapshot de EBS archivado y un repositorio de ECR en São Paulo.
+Desde el 12-11 el costo diario es estable, en **≈ US$1,61 al día antes de IVA**.
+
+### Facturado en noviembre (≈ 18,4 días de operación)
+
+| Servicio | Uso medido | US$ sin IVA |
+|---|---|---|
+| Fargate · tarea `saad-api` | 215,8 vCPU·h + 863,3 GB·h (431,7 h de tarea, 0,5 vCPU · 2 GB) | 12,57 |
+| Application Load Balancer | 432 h + 0,045 LCU·h | 9,72 |
+| IPv4 públicas | 1.295 IP·h (3 IP: 2 del ALB + 1 de la tarea) | 6,48 |
+| S3, ECR | 0,9 GB-mes en S3; imagen de la API ≈ 0,27 GB comprimida | 0,08 |
+| CloudFront | ≈ 3.200 solicitudes HTTPS, ≈ 0,06 GB de salida | 0,00 (capa gratuita) |
+| CloudWatch | 7 alarmas, 1 métrica de logs, 0,009 GB de logs ingeridos | 0,00 (capa gratuita) |
+| CodeBuild / CodePipeline V2 | 12 min de build / 16 min de acción | 0,00 (capa gratuita) |
+| SNS, Lambda (despliegue del sitio), KMS, CloudFormation | Uso marginal | 0,00 |
+| Cost Explorer (consultas a la API) | 7 consultas de verificación | 0,07 |
+| Recursos ajenos al SAAD | Snapshot EBS archivado | 0,10 |
+| **Subtotal** | | **29,01** |
+| Impuesto (IVA) | 19,0 % del subtotal, consistente con el IVA a servicios digitales en Chile | 5,51 |
+| **Total facturado en noviembre** | | **34,52** |
+
+Comprobación con los precios de lista:
+- **Fargate:** 215,8 × 0,04048 + 863,3 × 0,004445 = 12,57.
+- **ALB:** 432 × 0,0225 = 9,72.
+- **IPv4:** 1.295 × 0,005 = 6,48.
+
+La factura coincide al centavo con el modelo de costos.
+
+**Tráfico y uso real.**
+- El ALB recibió **2.830 solicitudes** a la API en 18 días, unas 157 al día.
+- La CPU de la tarea promedió **0,3 %**, con picos al 100 % solo al cargar los datos al arrancar.
+- La memoria llegó como **máximo al 24 %** de los 2 GB, ≈ 0,5 GB (CloudWatch, 19-11 al 30-11).
+
+### Estimación mensual vigente (uso real proyectado a 730 h)
+
+| Servicio | Cálculo | US$/mes |
+|---|---|---|
+| Fargate · tarea `saad-api` | 0,5 × 0,04048 × 730 + 2 × 0,004445 × 730 | 21,27 |
+| Application Load Balancer | 0,0225 × 730; LCU medidas ≈ 0,08 LCU·h/mes | 16,43 |
+| IPv4 públicas | 3 × 0,005 × 730 | 10,95 |
+| S3 + ECR | ≈ 2 GB en S3 y 0,27 GB en ECR | 0,08 |
+| CloudFront, CloudWatch, CodeBuild, CodePipeline, SNS, Parameter Store | Dentro de la capa gratuita con el uso medido | 0,00 |
+| **Subtotal** | | **48,73** |
+| IVA 19 % | | 9,26 |
+| **Total mensual** | | **57,99** |
+| **Total anual (12 meses)** | 48,73 × 12 = 584,76 + IVA | **695,86** |
+
+**Composición del costo:**
+- Fargate: 44 %.
+- ALB: 34 %.
+- IP públicas: 22 %.
+
+Con el tráfico actual, cada solicitud a la API cuesta ≈ US$0,01. La cifra no refleja eficiencia: refleja
+que la infraestructura está casi ociosa, y el costo no cambia si el tráfico sube varias veces.
+
+### Conciliación con la estimación de lista del 15-11 (US$59,27 sin IVA)
+
+| Partida | 15-11 (US$) | Real (US$) | Causa |
+|---|---|---|---|
+| LCU del ALB | 5,84 | 0,00 | Se supuso 1 LCU constante; con el tráfico real se usan ≈ 0,0001 LCU por hora |
+| CloudWatch (logs, alarmas, métrica) | 1,53 | 0,00 | 7 alarmas y 1 métrica caben en las 10 gratuitas; 0,009 GB de logs frente a 5 GB gratuitos |
+| CodeBuild + CodePipeline | 2,76 | 0,00 | Se supusieron 38 ejecuciones al mes; hubo 12 min de build, dentro de los 100 min gratuitos |
+| ECR | 0,44 | 0,03 | Se estimó con 5 imágenes sin comprimir; ECR guarda ≈ 0,27 GB comprimidos |
+| Fargate, ALB por hora, IPv4, S3 | 48,70 | 48,70 | Coinciden |
+| **Total sin IVA** | **59,27** | **48,73** | −10,54 |
+
+La estimación del 15-11 no incluía el IVA. La diferencia viene de supuestos conservadores de uso y de no
+aplicar la capa gratuita; ningún precio unitario cambió.
+
+### Escenarios de uso (US$ al mes, sin IVA)
+
+| Escenario | Supuestos | Cambios respecto del actual | US$/mes | Con IVA |
+|---|---|---|---|---|
+| **Actual (medido)** | ≈ 157 solicitudes a la API al día | — | 48,73 | 57,99 |
+| **Piloto** | 50 usuarios, 200 sesiones al día de ≈ 2 MB (≈ 12 GB al mes por CloudFront) | LCU ≈ 0,05; CloudFront sigue en la capa gratuita | 48,78 | 58,05 |
+| **Producción RM** | 2.000 usuarios, 5.000 sesiones al día (≈ 300 GB y 6 M de solicitudes al mes por CloudFront); 2 tareas en 2 zonas por disponibilidad; CI y monitoreo a precio de lista | +21,27 de la segunda tarea; +3,65 de su IP; LCU 1,22; CI y monitoreo 4,29; ECR 0,41 | 79,57 | 94,69 |
+| **API apagada entre evaluaciones** | `api_desired_count=0`: el servicio queda creado sin tareas | −21,27 de Fargate y −3,65 de la IP de la tarea | 23,81 | 28,33 |
+
+En los tres primeros escenarios CloudFront sigue dentro de su capa gratuita permanente (1 TB de salida y
+10 M de solicitudes al mes). La segunda tarea de Producción RM es por disponibilidad y no por carga: con
+0,3 % de CPU promedio, una tarea de 0,5 vCPU absorbe holgadamente 5.000 sesiones al día.
+
+### Optimizaciones posibles (escenario actual, US$ al mes sin IVA)
+
+| Medida | Cálculo | Ahorro | Condición |
+|---|---|---|---|
+| Bajar la memoria de 2 GB a 1 GB | 1 × 0,004445 × 730 | −3,24 | El máximo medido es 0,5 GB. Hay que validar el pico de carga al arrancar con un redespliegue forzado |
+| Fargate en ARM (Graviton) | 0,5 × 0,03238 × 730 + 2 × 0,00356 × 730 = 17,02 frente a 21,27 | −4,25 | Exige construir la imagen para arm64 |
+| Ambas medidas | 0,5 × 0,03238 × 730 + 1 × 0,00356 × 730 = 14,42 | −6,85 | Las dos condiciones anteriores |
+| Horario hábil (lun–vie, 08–20 h, 264 h al mes) | Fargate 21,27 × 264/730 = 7,69; IP de la tarea solo 264 h | −15,91 | Encendido y apagado programados; la API no responde fuera de horario |
+| Compute Savings Plans (1 o 3 años) | No cotizado: la Pricing API no publica estas tarifas | — | Compromiso de gasto por hora |
+
+El ALB (US$16,43) y sus dos IP (US$7,30) son el piso fijo mientras exista el balanceador. Bajarlo exigiría
+cambiar la arquitectura de entrada a la API, lo que queda fuera de este análisis.
+
+---
+
+## Estimación de lista as-built (15-11-2026, antecedente)
 
 Recursos tomados de `infra/aws/cdk/saad_stack.py` y `infra/aws/cdk/ci_stack.py`, con el tamaño de
 tarea en servicio (0,5 vCPU, 2 GB). Diagrama: `docs/07-diagramas/despliegue_aws_as_built.drawio`.

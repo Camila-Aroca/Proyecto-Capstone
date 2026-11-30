@@ -56,22 +56,28 @@ Los montos son brutos (lo que se boletea por rol).
 
 ## 2. Infraestructura cloud (OPEX)
 
-Costo del despliegue actual (as-built, pilas CDK `Saad` y `SaadCi`). Detalle y verificación en [costos_aws_verificacion.md](../08-arquitectura/costos_aws_verificacion.md).
+Costo del despliegue actual (as-built, pilas CDK `Saad` y `SaadCi`). Se calcula con el uso real facturado
+del 12-11 al 30-11-2026 en Cost Explorer y con los precios de lista del 30-11, e **incluye el IVA de 19 %**
+que AWS cobra a la cuenta. Detalle y verificación en
+[costos_aws_verificacion.md](../08-arquitectura/costos_aws_verificacion.md).
 
 | Ítem | Cantidad | Costo unitario | Total | Tipo |
 |---|---|---|---|---|
-| AWS as-built (Fargate, ALB, IPv4, S3, ECR, CloudWatch con alarmas, CodeBuild, CodePipeline; CloudFront en capa gratuita) | 2 meses | US$59,27 / mes (≈ $56.306) | US$118,54 (≈ $112.613) | Mensual |
-| **Subtotal cloud** | | | **≈ $112.613** | |
+| AWS as-built (Fargate, ALB, IPv4, S3, ECR; CloudFront, CloudWatch, CodeBuild y CodePipeline dentro de la capa gratuita con el uso medido) | 2 meses | US$48,73 + IVA = US$57,99 / mes (≈ $55.091) | US$115,98 (≈ $110.181) | Mensual |
+| **Subtotal cloud** | | | **≈ $110.181** | |
 
-Escenarios alternativos (no incluidos en el total):
+Escenarios alternativos (no incluidos en el total; con IVA salvo los antecedentes):
 
 | Escenario | US$/mes | CLP/mes |
 |---|---|---|
-| As-built sin ejecuciones de CI (conexión de GitHub pendiente, uso real hoy) | ≈ 56,51 | ≈ $53.685 |
-| As-built + Aurora Serverless v2 pausada (no desplegada) | ≈ 62,97 | ≈ $59.822 |
-| As-built + Aurora Serverless v2 sin pausa (no desplegada) | ≈ 103,17 | ≈ $98.012 |
-| Estimación to-be original (con pipeline en Fargate, sin CI ni alarmas) | 56,71 | ≈ $53.875 |
-| Total del AWS Pricing Calculator to-be sin conciliar | 107,62 | ≈ $102.240 |
+| Piloto (50 usuarios, 200 sesiones al día) | ≈ 58,05 | ≈ $55.148 |
+| Producción RM (2.000 usuarios, 2 tareas de la API por disponibilidad, CI y monitoreo a precio de lista) | ≈ 94,69 | ≈ $89.956 |
+| API apagada entre evaluaciones (`api_desired_count=0`) | ≈ 28,33 | ≈ $26.914 |
+| As-built + Aurora Serverless v2 pausada (no desplegada) | ≈ 62,39 | ≈ $59.271 |
+| As-built + Aurora Serverless v2 sin pausa (no desplegada) | ≈ 110,23 | ≈ $104.719 |
+| Estimación de lista as-built del 15-11 (antecedente, sin IVA ni capa gratuita) | 59,27 | ≈ $56.307 |
+| Estimación to-be original (antecedente, sin IVA; con pipeline en Fargate, sin CI ni alarmas) | 56,71 | ≈ $53.875 |
+| Total del AWS Pricing Calculator to-be sin conciliar (antecedente, sin IVA) | 107,62 | ≈ $102.239 |
 
 ---
 
@@ -79,7 +85,7 @@ Escenarios alternativos (no incluidos en el total):
 
 | Ítem | Base | % | Total | Tipo |
 |---|---|---|---|---|
-| Imprevistos (re-trabajo, variación de precios cloud, tipo de cambio) | $4.342.613 | 5 % | $217.131 | Único |
+| Imprevistos (re-trabajo, variación de precios cloud, tipo de cambio) | $4.340.181 | 5 % | $217.009 | Único |
 
 ---
 
@@ -88,13 +94,13 @@ Escenarios alternativos (no incluidos en el total):
 | Categoría | Tipo | Total CLP |
 |---|---|---|
 | Recursos humanos (bruto) | Único (CAPEX) | $4.230.000 |
-| Infraestructura cloud | Mensual (OPEX) × 2 meses | $112.613 |
-| **Subtotal** | | **$4.342.613** |
-| Contingencia (5 %) | | $217.131 |
-| **Total valorizado del proyecto** | | **$4.559.744** |
-| Desembolso real del equipo | | ≈ $0 en desarrollo; la nube desplegada cuesta ≈ $112.613 por los 2 meses |
+| Infraestructura cloud | Mensual (OPEX) × 2 meses | $110.181 |
+| **Subtotal** | | **$4.340.181** |
+| Contingencia (5 %) | | $217.009 |
+| **Total valorizado del proyecto** | | **$4.557.190** |
+| Desembolso real del equipo | | ≈ $0 en desarrollo; la nube desplegada cuesta ≈ $110.181 por los 2 meses (en noviembre se facturaron US$34,52 con IVA, ≈ $32.794, por 18 días de operación) |
 
-Operación posterior al proyecto: ≈ US$59 al mes (≈ $56.306 CLP) mientras la plataforma siga desplegada.
+Operación posterior al proyecto: ≈ US$58 al mes con IVA (≈ $55.091 CLP) mientras la plataforma siga desplegada.
 
 ---
 
